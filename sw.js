@@ -1,4 +1,4 @@
-const C='lab-v1',FILES=['./','index.html','features.js','manifest.json','icon.png','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
+const C='lab-v3',FILES=['./','index.html','features.js','demo.js','manifest.json','icon.png','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('fetch',e=>{
   const r=e.request;
