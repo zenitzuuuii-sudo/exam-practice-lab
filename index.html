@@ -417,7 +417,7 @@ const subject=chem=>{
 ['Physics lab','Chemistry lab'].forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>subject(!!i);$('subj').append(b)});
 subject(false);
 const LOG_URL='https://script.google.com/macros/s/AKfycbxh0LJdc_Zvxp2bzw5XYZqHkE4_ecC-C36HjIWjWrOJEVQlaGP6SgDBd7e8waSXHU_R0A/exec'; // Apps Script web app URL (ends in /exec)
-if(LOG_URL){$('priv').textContent='The admin can see your name and visit time.';$('priv').hidden=false;}
+if(LOG_URL){$('priv').textContent='welcome to ig.strykee web';$('priv').hidden=false;}
 const login=n=>{
   if(LOG_URL)fetch(LOG_URL,{method:'POST',mode:'no-cors',body:n}).catch(()=>{});
   user=n;game={xp:0,stars:{}};
