@@ -31,7 +31,10 @@ table{width:100%;border-collapse:collapse;text-align:center}td,th{border-bottom:
 .chem nav{counter-reset:p}.chem nav button{flex-basis:100%;text-align:left;background:var(--card);color:var(--ink);border-color:var(--line)}.chem nav button.on{border-color:var(--acc);border-width:2px}.chem nav button::before{counter-increment:p;content:'0' counter(p);color:var(--acc);font-weight:700;margin-right:12px}
 #book,#quiz{margin-top:12px}#book td input{box-sizing:border-box;width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}#book td{text-align:left}#quiz>details{border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}[hidden]{display:none!important}
 #login{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}#login .card{width:100%;max-width:340px;text-align:center}#nm{box-sizing:border-box;width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-</style></head><body>
+</style><link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b6e69">
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</head><body>
 <div id="login"><div class="card"><h1>Exam Practice Lab</h1><p class="mute">Kerala Plus One and Plus Two physics and chemistry</p><input id="nm" placeholder="Your name" aria-label="Your name" maxlength="24" autocomplete="off"><div class="row"><button class="on" id="in">Enter lab</button></div><p id="err" role="status"></p><small class="mute" id="priv" hidden>The admin can see your name, XP and last visit.</small></div></div>
 <main>
 <div class="row" style="align-items:center"><b id="who" style="flex:3"></b><button id="out">Log out</button><button id="adm" hidden>Members</button></div>
