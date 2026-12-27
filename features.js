@@ -26,10 +26,53 @@ box.innerHTML=`<div class="row"><button id="mlb"></button></div><div class="card
 <details class="card" id="lbd"><summary><b>Leaderboard</b></summary><p class="mute">Your nickname and XP are visible to everyone using this app.</p><input id="nick" placeholder="Nickname" maxlength="16"><div class="row"><button id="join">Join or refresh</button></div><div id="lb"></div></details>`;
 document.querySelector('main').insertBefore(box,$('subj'));
 let mal=get('ml')==='1',sent='';
+const AP={
+'Ohm’s law':['ഒരു wire-ന്റെ resistance കണ്ടെത്തുക.','Connections മുറുക്കുക. Reading എടുക്കുമ്പോൾ മാത്രം key അടയ്ക്കുക. കൂടിയ current ഒഴിവാക്കുക.'],
+'Acid–base':['0.1 N NaOH ഉപയോഗിച്ച് HCl-ന്റെ normality കണ്ടെത്തുക.','Air bubbles നീക്കുക. Lower meniscus കണ്ണിന്റെ നിരപ്പിൽ വായിക്കുക. Funnel മാറ്റുക.'],
+'KMnO₄':['0.1 N KMnO₄ ഉപയോഗിച്ച് oxalic acid-ന്റെ അളവ് കണ്ടെത്തുക.','ഏകദേശം 60 °C വരെ ചൂടാക്കുക, തിളപ്പിക്കരുത്. KMnO₄-ന്റെ upper meniscus വായിക്കുക.'],
+'Acidimetry':['0.1 N HCl ഉപയോഗിച്ച് NaOH-ന്റെ normality കണ്ടെത്തുക.','Air bubbles നീക്കുക. Lower meniscus കണ്ണിന്റെ നിരപ്പിൽ വായിക്കുക.'],
+'Salt analysis':['തന്ന salt-ലെ anion, cation എന്നിവ തിരിച്ചറിയുക.','കുറച്ച് അളവ് മാത്രം എടുക്കുക. ഓരോ test കഴിഞ്ഞും test tube കഴുകുക. Test tube-ന്റെ വായ ആളുകൾക്ക് നേരെ പിടിക്കരുത്.'],
+'Convex lens':['Convex lens-ന്റെ focal length കണ്ടെത്തുക.','Object, lens, screen ഒരേ ഉയരത്തിൽ വയ്ക്കുക. Image വ്യക്തമായ ശേഷം മാത്രം reading എടുക്കുക.'],
+'Concave mirror':['Concave mirror-ന്റെ focal length കണ്ടെത്തുക.','Image വ്യക്തമാകുമ്പോൾ മാത്രം reading എടുക്കുക.'],
+'Concave lens':['Convex lens ചേർത്തുവച്ച് concave lens-ന്റെ focal length കണ്ടെത്തുക.','Convex lens-ന് concave lens-നെക്കാൾ power കൂടുതൽ വേണം.'],
+'Convex mirror':['Convex lens ഉപയോഗിച്ച് convex mirror-ന്റെ focal length കണ്ടെത്തുക.','I mark ചെയ്ത ശേഷം mirror വയ്ക്കുന്നത് വരെ lens-ഉം u-വും മാറ്റരുത്.'],
+'Pendulum':['Simple pendulum ഉപയോഗിച്ച് g കണ്ടെത്തുക.','ഒരേ തലത്തിൽ ചെറിയ swing മാത്രം. Bob-ന്റെ മധ്യം വരെ L അളക്കുക.'],
+'Vernier calipers':['Cylinder-ന്റെ diameter കണ്ടെത്തുക.','Jaws അമിതമായി അമർത്തരുത്. Scale-ന് നേരെ നോക്കി വായിക്കുക.'],
+'Screw gauge':['Wire-ന്റെ diameter കണ്ടെത്തുക.','Ratchet ഉപയോഗിച്ച് തിരിക്കുക. Backlash ഒഴിവാക്കാൻ ഒരേ ദിശയിൽ തിരിക്കുക.'],
+'Helical spring':['Spring constant കണ്ടെത്തുക.','Elastic limit കടക്കരുത്. Spring നിശ്ചലമായ ശേഷം വായിക്കുക.'],
+'Diode':['p-n junction-ന്റെ forward I–V characteristic വരയ്ക്കുക.','Polarity പരിശോധിക്കുക. Series resistor ഉപയോഗിക്കുക. Rated current കടക്കരുത്.'],
+'Moment bar':['Principle of moments ഉപയോഗിച്ച് ഒരു വസ്തുവിന്റെ mass കണ്ടെത്തുക.','Bar നിരപ്പായ ശേഷം മാത്രം വായിക്കുക. കണ്ണ് scale-ന് നേരെ വയ്ക്കുക.'],
+'Parallelogram law':['Parallelogram law ഉപയോഗിച്ച് ഒരു വസ്തുവിന്റെ mass കണ്ടെത്തുക.','Pulleys സുഗമമായി തിരിയണം. Weights എവിടെയും തട്ടരുത്.'],
+'Resonance column':['ശബ്ദത്തിന്റെ വായുവിലെ വേഗത കണ്ടെത്തുക.','Tuning fork rubber pad-ൽ തട്ടുക. Fork tube-ൽ തൊടരുത്.'],
+'Galvanometer':['Galvanometer-നെ ammeter ആയും voltmeter ആയും മാറ്റുക.','Shunt parallel ആയും high resistance series ആയും ബന്ധിപ്പിക്കുക.'],
+'Liquid lens':['ഒരു liquid-ന്റെ refractive index കണ്ടെത്തുക.','Parallax പൂർണ്ണമായി നീക്കുക. Lens-ഉം mirror-ഉം തുടച്ച് ഉണക്കി വയ്ക്കുക.']};
+const HEAD={'Aim:':'ലക്ഷ്യം:','Apparatus:':'ഉപകരണങ്ങൾ:','Principle:':'തത്വം:','Procedure':'ചെയ്യേണ്ട വിധം','Observation columns:':'പട്ടികയിലെ കോളങ്ങൾ:','Calculation:':'കണക്കുകൂട്ടൽ:','Result:':'ഫലം:','Precautions:':'ശ്രദ്ധിക്കേണ്ടവ:'};
+let undo=[];
+const change=(el,html)=>{undo.push([el,el.innerHTML]);el.innerHTML=html};
+const items=t=>t.map(x=>`<li>${x}</li>`).join('');
+function translate(){
+  undo.reverse().forEach(([el,h])=>el.innerHTML=h);undo=[];
+  const t=ML[cur],a=AP[cur];
+  if(!mal||!t)return;
+  for(const id of ['tut','notes']){
+    $(id).querySelectorAll(':scope > p').forEach(p=>{
+      const b=p.querySelector('b'),key=b&&b.textContent;
+      if(!HEAD[key])return;
+      const next=p.nextElementSibling;
+      if((key==='Procedure'||(id==='tut'&&key==='Principle:'))&&next&&next.tagName==='OL')change(next,items(t));
+      if(a&&key==='Aim:')change(p,`<b>${HEAD[key]}</b> ${a[0]}`);
+      else if(a&&key==='Precautions:')change(p,`<b>${HEAD[key]}</b> ${a[1]}`);
+      else change(b,HEAD[key]);
+    });
+  }
+  const ol=$('book').querySelector('ol.pane'),aim=$('book').querySelector('h2 + p');
+  if(ol)change(ol,items(t));
+  if(aim&&a)change(aim,a[0]);
+}
 function lang(){
   $('mlb').textContent=mal?'English':'മലയാളം';
   const t=ML[cur],on=mal&&!!t;
-  $('mlc').hidden=!on;$('steps').hidden=on;$('tut').hidden=on||(typeof CH!=='undefined'&&!!CH[cur]);
+  $('mlc').hidden=!on;$('steps').hidden=on;translate();
   if(on)$('mlc').innerHTML=`<b>${cur}: ചെയ്യേണ്ട വിധം</b><ol>${t.map(s=>`<li>${s}</li>`).join('')}</ol>`;
 }
 function progress(){
