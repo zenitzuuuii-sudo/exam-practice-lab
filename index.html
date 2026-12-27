@@ -2,12 +2,11 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Exam Practice Lab</title>
-  <meta property="og:type" content="website">
+<meta property="og:type" content="website">
 <meta property="og:title" content="Exam Practice Lab">
 <meta property="og:description" content="Plus One & Plus Two Physics, Chemistry virtual lab">
 <meta property="og:url" content="https://zenitzuuuii-sudo.github.io/exam-practice-lab/">
 <meta property="og:image" content="https://zenitzuuuii-sudo.github.io/exam-practice-lab/banner.png">
-<meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="A virtual science lab with rotatable 3D apparatus for Plus One and Plus Two exam practice with Ohm’s law, acid-base and permanganometry titrations, salt analysis, convex lens and simple pendulum experiments. You take readings, restart attempts and check your calculated answers.">
 <style>
 :root{--bg:#eef3f1;--card:#fff;--ink:#13292b;--mute:#5c7173;--line:#cddbd8;--acc:#0b6e69;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
@@ -45,6 +44,7 @@ table{width:100%;border-collapse:collapse;text-align:center}td,th{border-bottom:
 <p id="steps" class="mute"></p>
 <div class="card"><canvas id="c" aria-label="3D apparatus"></canvas><small class="mute">Drag sideways to rotate</small></div>
 <div class="card" id="lab"></div>
+<div class="card" id="eq" style="margin-top:12px"></div>
 <p id="msg" role="status" class="big"></p>
 <div id="data"></div>
 <div class="card" id="book" hidden></div>
@@ -78,7 +78,9 @@ const hud=()=>{
   document.querySelectorAll('nav button').forEach(b=>b.textContent=b.dataset.n+' '+'★'.repeat(game.stars[b.dataset.n]||0));
   try{if(user)localStorage.setItem('labgame-'+user,JSON.stringify(game));sync()}catch(e){}
 };
+const fill=(i,v)=>{const x=$('book').querySelector(`input[data-i="${i}"]`);if(x){x.value=v;if(x.oninput)x.oninput()}};
 const say=t=>{
+  if(t.startsWith('✓')&&CH[cur]&&cur!=='Salt analysis')fill(CH[cur].obs.length,`${$('ans').value} ${cur==='KMnO₄'?'g/L':'N'}`);
   if(t.startsWith('✓')&&!won&&lives){
     won=true;
     const secs=(Date.now()-began)/1000,bonus=secs<180?50:0,stars=lives;
@@ -153,9 +155,9 @@ const labs={
 "Pendulum"(){
   pendulum();
 }};
-function titrate(km){
-  const M=Math.round(rnd(80,125))/1000, end=M*200, trials=[], name=km?'KMnO₄':'NaOH'; let v=0,v0,done,asked=false;
-  $('steps').textContent=(km?'Pipette 20 mL oxalic acid, add dil. H₂SO₄ and warm to about 60 °C. Burette: 0.1 N KMnO₄.':'Pipette 20 mL HCl into the flask and add 2 drops of phenolphthalein. Burette: 0.1 N NaOH.')+' Swirl and stop at the first permanent pale pink. Repeat until two readings are concordant.';
+function titrate(km,ac){
+  const M=Math.round(rnd(80,125))/1000, end=M*200, trials=[], name=km?'KMnO₄':ac?'HCl':'NaOH'; let v=0,v0,done,asked=false;
+  $('steps').textContent=(ac?'Pipette 20 mL NaOH into the flask and add 2 drops of phenolphthalein. Burette: 0.1 N HCl.':km?'Pipette 20 mL oxalic acid, add dil. H₂SO₄ and warm to about 60 °C. Burette: 0.1 N KMnO₄.':'Pipette 20 mL HCl into the flask and add 2 drops of phenolphthalein. Burette: 0.1 N NaOH.')+' Swirl and stop at the '+(ac?'point where the pink colour just disappears.':'first permanent pale pink.')+' Repeat until two readings are concordant.';
   $('lab').innerHTML=`<p class="big" id="vol"></p><div class="row"><button data-a="1">+1 mL</button><button data-a="0.1">+0.1 mL</button><button data-a="0.05">+1 drop</button></div><div class="row"><button id="stop" class="on">Note endpoint</button><button id="next">New trial</button></div>`;
   fresh(8,1.5);
   box(2.6,.12,1.6,0x556066,0,-2,0);cyl(.06,.06,4.2,0x99a3a8,-.9,.1,0);box(.95,.08,.08,0x99a3a8,-.45,1.2,0);
@@ -168,7 +170,7 @@ function titrate(km){
   const fall=()=>{let k=0;drop.visible=true;clearInterval(timer);timer=setInterval(()=>{drop.position.y=-.75-k*.1;flask.position.x=Math.sin(k*1.6)*.06;if(++k>8){clearInterval(timer);drop.visible=false;flask.position.x=0}},30)};
   const upd=()=>{
     const over=v-end, pink=over>=-.001, near=over>-.6;
-    sol.material.color.set(pink?(over>.2?'#c2185b':'#f5a6c8'):near?'#d9c3d0':'#9fd3e0');sol.material.opacity=pink?.8:.35;
+    sol.material.color.set(ac?(pink?'#9fd3e0':near?'#f5a6c8':'#d6427f'):pink?(over>.2?'#c2185b':'#f5a6c8'):near?'#d9c3d0':'#9fd3e0');sol.material.opacity=(ac?!pink:pink)?.8:.35;
     const h=Math.max(.01,2.3*(1-(v0+v)/50));liq.scale.y=h;liq.position.y=-.18+h/2;
     $('vol').textContent=`Burette reading: ${(v0+v).toFixed(2)} mL (started at ${v0.toFixed(2)})`;
   };
@@ -179,14 +181,16 @@ function titrate(km){
   $('stop').onclick=()=>{
     if(done)return;
     const over=v-end;
-    if(over<-.001)return say('Not yet: the pink colour is not permanent.');
+    if(over<-.001)return say(ac?'Not yet: the pink colour is still there.':'Not yet: the pink colour is not permanent.');
     done=true;
     trials.push([trials.length+1,v0.toFixed(2),(v0+v).toFixed(2),v.toFixed(2)]);
+    [v0,v0+v,v].forEach((x,i)=>fill(i,x.toFixed(2)));
+    const pair=trials.slice(0,-1).find(a=>Math.abs(a[3]-v)<=.101&&Math.abs(a[3]-end)<=.2&&Math.abs(v-end)<=.2);if(pair)fill(3,((+pair[3]+v)/2).toFixed(2));
     say(over>.2?'Overshot. Treat this as a rough trial and add drops near the end next time.':'Good endpoint!');
     const ok=trials.some((a,i)=>trials.some((b,j)=>i<j&&Math.abs(a[3]-b[3])<=.101&&Math.abs(a[3]-end)<=.2&&Math.abs(b[3]-end)<=.2));
     if(asked)return;
     $('data').innerHTML=table(['Trial','Initial','Final','Volume (mL)'],trials);
-    if(ok){asked=true;km?answer('Oxalic acid (g/L) =',end*.1/20*63,.07):answer('Normality of HCl (N) =',end*.1/20,.001)}
+    if(ok){asked=true;km?answer('Oxalic acid (g/L) =',end*.1/20*63,.07):answer(ac?'Normality of NaOH (N) =':'Normality of HCl (N) =',end*.1/20,.001)}
   };
 }
 function pendulum(){
@@ -226,8 +230,8 @@ const TUT={
 let cur;
 function open(name){
   const [aim,formula,proc,viva]=TUT[name];
-  $('tut').open=false;
-  $('tut').innerHTML=`<summary><b>Tutorial: ${name}</b></summary><p><b>Aim:</b> ${aim}</p><p><b>Principle:</b> ${formula}</p><ol>${proc.map(p=>`<li>${p}</li>`).join('')}</ol><p><b>Viva questions</b> (tap to see the answer)</p>${viva.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}`;
+  $('tut').open=!!CIRC[name];
+  $('tut').innerHTML=`<summary><b>How to do it: ${name}</b></summary>${CIRC[name]||''}<p><b>Aim:</b> ${aim}</p><p><b>Principle:</b> ${formula}</p><ol>${proc.map(p=>`<li>${p}</li>`).join('')}</ol><p><b>Viva questions</b> (tap to see the answer)</p>${viva.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}`;
   clearInterval(timer);cur=name;lives=3;won=false;began=Date.now();say('');$('data').innerHTML='';
   document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.n===name?'on':'');
   labs[name]();hud();chemBook(name);labNotes(name);
@@ -245,36 +249,48 @@ labs['Salt analysis']=()=>{
   // cation group: [reagent, ions, observation, colour, look]
   const groups=[['Group 0: NaOH, warm',['NH₄⁺'],'Ammonia smell; white fumes with HCl rod','','gas'],['Group I: dil. HCl',['Pb²⁺'],'White precipitate','#ffffff'],['Group II: dil. HCl + H₂S',['Cu²⁺'],'Black precipitate','#151515'],['Group III: NH₄Cl + NH₄OH',['Al³⁺'],'White gelatinous precipitate','#e8eef0'],['Group IV: add H₂S',['Zn²⁺'],'Dull white precipitate','#d8d4c8'],['Group V: add (NH₄)₂CO₃',['Ba²⁺','Ca²⁺'],'White precipitate','#ffffff'],['Group VI: Na₂HPO₄',['Mg²⁺'],'White precipitate','#ffffff']];
   const confirm={'NH₄⁺':['Nessler’s reagent: brown precipitate','#8a4b1f'],'Pb²⁺':['KI: yellow precipitate','#f2c500'],'Cu²⁺':['K₄[Fe(CN)₆]: chocolate brown precipitate','#5a2d18'],'Al³⁺':['Lake test: blue lake floats','#2458c9'],'Zn²⁺':['NaOH: white precipitate, soluble in excess','#ffffff'],'Ba²⁺':['K₂CrO₄: yellow precipitate','#f2d200'],'Ca²⁺':['Ammonium oxalate: white precipitate','#ffffff'],'Mg²⁺':['Magneson reagent: blue precipitate','#2f4fd0']};
-  let group=0,found=false;const log=[];
-  $('steps').textContent='1. Identify and confirm the anion. 2. Test cation groups in order from 0. 3. Confirm the cation, then submit.';
-  const opts=a=>a.map(x=>`<option>${x}</option>`).join('');
+  let group=0,found=false,anOk=false,catOk=false;const log=[];
   const tests=[];
+  [['Colour and appearance',cat==='Cu²⁺'?'Blue crystalline solid':'White solid'],['Solubility in water','Soluble in water']].forEach(([n,o])=>tests.push({n,kind:3,yes:()=>true,obs:o}));
+  $('steps').textContent='1. Identify and confirm the anion. 2. Test cation groups in order from 0. 3. Confirm the cation. The salt name then appears.';
+  const opts=a=>a.map(x=>`<option>${x}</option>`).join('');
   for(const k in anions)anions[k].forEach((t,i)=>tests.push({n:t[0],kind:i,yes:()=>k===an,obs:t[1],col:t[2],look:t[3]}));
   groups.forEach((g,i)=>tests.push({n:g[0],kind:2,g:i,yes:()=>g[1].includes(cat),obs:g[2],col:g[3],look:g[4]}));
-  $('lab').innerHTML=`<label>Test<select id="t">${['Anion identification','Anion confirmatory','Cation groups'].map((h,k)=>`<optgroup label="${h}">${tests.map((t,i)=>t.kind===k?`<option value="${i}">${t.n}</option>`:'').join('')}</optgroup>`).join('')}</select></label><div class="row"><button id="run" class="on">Add reagent</button></div><div class="row"><label>Cation <select id="ca">${opts(Object.keys(confirm))}</select></label><label>Anion <select id="an">${opts(Object.keys(anions))}</select></label></div><div class="row"><button id="con">Confirm cation</button><button id="sub">Submit salt</button></div>`;
+  const FL={'Cu²⁺':['Bluish green flame','#19c9a0'],'Ba²⁺':['Apple green flame','#8fd12f'],'Ca²⁺':['Brick red flame','#d4501e'],'Pb²⁺':['Pale bluish white flame','#bcd2ff']}[cat];
+  tests.push({n:'Flame test (burning paper strip)',kind:3,flame:true,yes:()=>true,obs:FL?FL[0]:'No characteristic flame colour',col:FL?FL[1]:'#ffb020',look:'flame'});
+  for(const c in confirm)tests.push({n:`${c} test: ${confirm[c][0].split(':')[0]}`,kind:4,ion:c,yes:()=>c===cat,obs:confirm[c][0],col:confirm[c][1]});
+  $('lab').innerHTML=`<label>Test<select id="t">${['Anion identification','Anion confirmatory','Cation groups','Preliminary','Cation confirmatory'].map((h,k)=>`<optgroup label="${h}">${tests.map((t,i)=>t.kind===k?`<option value="${i}">${t.n}</option>`:'').join('')}</optgroup>`).join('')}</select></label><div class="row"><button id="run" class="on">Add reagent</button></div><p class="big" id="res">Anion: ?    Cation: ?</p>`;
   fresh(7,1);
   const base=cat==='Cu²⁺'?'#2196f3':'#bfe3ea';
   cyl(.55,.55,3,0xcceeff,0,0,0,.22,G,true);mesh(new T3.SphereGeometry(.55,32,16,0,7,Math.PI/2,Math.PI/2),0xcceeff,0,-1.5,0,.22);
   const liq=cyl(.5,.5,1.6,base,0,-.7,0,.4),ppt=cyl(.51,.51,.55,0xffffff,0,-1.2,0),ring=cyl(.52,.52,.1,0x6b3a16,0,-.4,0),gas=new T3.Group();G.add(gas);
   for(let i=0;i<18;i++)mesh(new T3.SphereGeometry(.07,8,8),0xffffff,Math.sin(i*2.4)*.35,-1.3+i*.17,Math.cos(i*2.4)*.35,.6,gas);
+  const fl=new T3.Group();G.add(fl);box(.16,1,.04,0xf5f0e0,-1.8,-.5,0,1,fl);const fire=mesh(new T3.ConeGeometry(.3,.9,20),0xffb020,-1.8,.4,0,.85,fl);label('Burning paper',-1.8,-1.3,0,fl);fl.visible=false;
   label('Test tube',1.5,1,0);label('Salt solution',1.5,-.3,0);
   const show=(col,look)=>{
-    gas.visible=look==='gas';ring.visible=look==='ring';ppt.visible=!!col&&!look;
+    fl.visible=look==='flame';if(fl.visible)fire.material.color.set(col);gas.visible=look==='gas';ring.visible=look==='ring';ppt.visible=!!col&&!look;
     liq.material.color.set(look==='colour'?col:base);liq.material.opacity=look==='colour'?.85:.4;
     gas.children.forEach(b=>b.material.color.set(col||'#ffffff'));if(ppt.visible)ppt.material.color.set(col);
   };
   show();
-  const note=(n,o)=>{say(o);log.push([n,o]);$('data').innerHTML=table(['Test','Observation'],log)};
+  const note=(n,o,inf)=>{say(o);log.push([n,o,inf]);$('data').innerHTML=table(['Test','Observation','Inference'],log)};
+  const NAMES={'NH₄⁺Cl⁻':'Ammonium chloride (NH₄Cl)','NH₄⁺CO₃²⁻':'Ammonium carbonate ((NH₄)₂CO₃)','Pb²⁺NO₃⁻':'Lead nitrate (Pb(NO₃)₂)','Pb²⁺CH₃COO⁻':'Lead acetate (Pb(CH₃COO)₂)','Cu²⁺SO₄²⁻':'Copper sulphate (CuSO₄)','Al³⁺SO₄²⁻':'Aluminium sulphate (Al₂(SO₄)₃)','Zn²⁺SO₄²⁻':'Zinc sulphate (ZnSO₄)','Ba²⁺Cl⁻':'Barium chloride (BaCl₂)','Ca²⁺NO₃⁻':'Calcium nitrate (Ca(NO₃)₂)','Ca²⁺CH₃COO⁻':'Calcium acetate (Ca(CH₃COO)₂)','Mg²⁺SO₄²⁻':'Magnesium sulphate (MgSO₄)'};
+  const show2=()=>{$('res').textContent=`Anion: ${anOk?an:'?'}    Cation: ${catOk?cat:'?'}`;if(anOk&&catOk){const name=NAMES[cat+an];$('res').textContent+=`    Salt: ${name}`;say(`✓ Result: the salt is ${name}.`);fill(6,name)}};
   $('run').onclick=()=>{
     const t=tests[$('t').value];
     if(t.g!==undefined&&!found&&t.g>group)return say('Test the earlier cation groups first.');
+    if(t.kind===4&&!found)return say('Find the cation group first.');
     const yes=t.yes();
     if(t.g!==undefined&&!found){if(yes)found=true;else if(t.g===group)group++}
+    const first=(t.kind===1&&yes&&!anOk)||(t.kind===4&&yes&&!catOk);
+    if(yes&&t.kind===1)anOk=true;
+    if(yes&&t.kind===4)catOk=true;
     yes?show(t.col,t.look):show();
-    note(t.n,yes?t.obs:'No characteristic change');
+    const inf=!yes?(t.kind===2?'Group absent':'Ion absent'):t.kind===0?`${an} may be present`:t.kind===1?`${an} confirmed`:t.kind===2?`${groups[t.g][1].join(' or ')} may be present`:t.kind===4?`${cat} confirmed`:t.flame?(FL?`${cat} may be present`:'Cu²⁺, Ba²⁺ and Ca²⁺ unlikely'):'Preliminary';
+    note(t.n,yes?t.obs:'No characteristic change',inf);
+    if(yes)fill(t.flame?5:[1,2,3,0,4][t.kind],`${t.n}: ${t.obs}`);
+    if(first)show2();
   };
-  $('con').onclick=()=>{const c=$('ca').value,ok=c===cat;ok?show(confirm[c][1]):show();note('Confirm '+c,ok?confirm[c][0]:'Negative. Check your group')};
-  $('sub').onclick=()=>say($('ca').value===cat&&$('an').value===an?'✓ Correct salt!':'✗ Not correct. Check your observations.');
 };
 const addAns=()=>$('data').innerHTML='';
 const adjuster=(label,max,n,draw,touch)=>{
@@ -350,6 +366,142 @@ Object.assign(TUT,{
 'Screw gauge':['Find the diameter of a wire.','Reading = PSR + (CSR × least count).',['Find the zero error.','Turn the thimble until the ratchet clicks on the wire.','Note PSR and CSR.','Repeat at different places.'],[['Why use the ratchet?','To apply uniform pressure.'],['What is pitch?','Distance moved in one full rotation.']]],
 'Helical spring':['Find the spring constant.','F = ke, so k = mg / e.',['Note the pointer with no load.','Add loads in equal steps.','Note the extension each time.','Calculate k and take the mean.'],[['Which law is used?','Hooke’s law.'],['Unit of spring constant?','N/m.']]],
 'Diode':['Draw the forward I–V characteristic of a p-n junction.','Current rises sharply beyond the knee voltage.',['Connect p to the positive terminal.','Increase voltage in small steps.','Note the current.','Plot I against V.'],[['Knee voltage of silicon?','About 0.7 V.'],['What happens to the depletion layer in forward bias?','It becomes narrower.']]]});
+function bench(mirror){
+  const F1=10,f2=Math.round(rnd(20,30)),f=mirror?Math.round(rnd(10,18)):F1*f2/(f2-F1),rows=[],name=mirror?'Concave mirror':'Concave lens';
+  $('steps').textContent=(mirror?'':'The concave lens is in contact with a convex lens (f₁ = 10 cm). ')+'Set u, move the screen until the image is sharp and record 4 readings.';
+  $('lab').innerHTML=`<p class="big" id="uv"></p><label>Object distance u<input type="range" id="u" min="25" max="60" step="5" value="40"></label><label>Screen distance v<input type="range" id="v" min="10" max="100" step="0.5" value="50"></label><div class="row"><button id="rec" class="on">Record reading</button></div>`;
+  fresh(9,3);box(8.6,.12,.5,0x556066,0,-1.2,0);
+  const X=mirror?3:-.8,el=mesh(new T3.SphereGeometry(.8,32,32),mirror?0xc8d4da:0x88ccee,X,0,0,mirror?1:.45);el.scale.x=.18;cyl(.05,.05,.5,0x99a3a8,X,-.95,0);label(name,X,1.15,0);
+  const obj=cyl(.1,.1,.9,0xff9a1f,0,-.2,0);mesh(new T3.ConeGeometry(.2,.3,16),0xff9a1f,0,.6,0,1,obj);const pic=picScreen(G),scr=pic.m,ol=new T3.Group(),sl=new T3.Group();G.add(ol,sl);label('Object',0,.85,0,ol);label('Screen',0,1.3,0,sl);
+  const move=()=>{const u=+$('u').value,v=+$('v').value,d=Math.abs(v-u*f/(u-f));
+    obj.position.x=ol.position.x=X-u/10;scr.position.x=sl.position.x=mirror?X-v/15:X+v/20;scr.position.z=sl.position.z=mirror?1.3:0;pic.draw(d,v/u);
+    $('uv').textContent=`u = ${u} cm    v = ${v} cm    Image: ${d<=1?'sharp':d<=8?'slightly blurred':'very blurred'}`;return d};
+  $('u').oninput=$('v').oninput=move;move();
+  $('rec').onclick=()=>{const u=+$('u').value;
+    if(move()>1)return say('The image is still blurred. Adjust the screen.');
+    if(rows.some(r=>r[0]===u))return say('Choose a new u.');
+    rows.push([u,+$('v').value]);say('');$('data').innerHTML=table(['u (cm)','v (cm)'],rows);
+    if(rows.length>=4){$('rec').disabled=true;mirror?answer('f (cm) =',f,.5):answer('Focal length of concave lens, size in cm =',f2,1.5)}};
+}
+labs['Concave mirror']=()=>bench(true);labs['Concave lens']=()=>bench(false);
+Object.assign(TUT,{
+'Concave mirror':['Find the focal length of a concave mirror.','For a real image: f = uv / (u + v).',['Keep the object beyond f.','Move the screen to get a sharp image.','Record 4 readings.','Find the mean f.'],[['Nature of the image on the screen?','Real and inverted.']]],
+'Concave lens':['Find the focal length of a concave lens using a convex lens in contact.','F = uv / (u + v); 1/F = 1/f₁ + 1/f₂.',['Keep both lenses in contact.','Get a sharp image.','Record 4 readings and find F.','Find f₂ = f₁F / (f₁ − F); it is negative.'],[['Why use a convex lens?','A concave lens alone forms no real image of a real object.']]]});
+labs['Acidimetry']=()=>titrate(false,true);
+TUT['Acidimetry']=['Find the normality of NaOH using 0.1 N HCl.','N₁V₁ = N₂V₂.',['Pipette 20 mL NaOH into the flask.','Add 2 drops of phenolphthalein.','Add HCl from the burette until the pink colour just disappears.','Repeat until concordant.'],[['Colour change at the end point?','Pink to colourless.']]];
+function picScreen(par){const c=document.createElement('canvas');c.width=c.height=128;const t=new T3.CanvasTexture(c),m=mesh(new T3.PlaneGeometry(1.5,1.5),0xffffff,0,0,0,1,par);m.material=new T3.MeshBasicMaterial({map:t,side:T3.DoubleSide});m.rotation.y=-.9;
+  return{m,draw(d,k){const x=c.getContext('2d'),r=Math.min(30,d*1.5),n=r<1?1:16;k=Math.max(.5,Math.min(1.7,k));x.globalAlpha=1;x.fillStyle='#fff';x.fillRect(0,0,128,128);x.fillStyle='#e56f00';x.globalAlpha=n>1?.12:1;
+    for(let i=0;i<n;i++){const a=i*Math.PI/8,p=64+r*Math.cos(a),q=64+r*Math.sin(a);x.fillRect(p-4,q-24*k,8,30*k);x.beginPath();x.moveTo(p-13,q+6*k);x.lineTo(p+13,q+6*k);x.lineTo(p,q+28*k);x.fill()}t.needsUpdate=true}}}
+function panel(steps,sliders,buttons){$('steps').textContent=steps;$('lab').innerHTML=`<p class="big" id="ro"></p>${sliders.map(([id,l,a,b,s,v])=>`<label>${l}<input type="range" id="${id}" min="${a}" max="${b}" step="${s}" value="${v}"></label>`).join('')}<div class="row">${buttons||'<button id="rec" class="on">Record reading</button>'}</div>`}
+function recorder(cols,need,get,ask){const rows=[];$('rec').onclick=()=>{const r=get();if(typeof r==='string')return say(r);if(rows.some(x=>x[0]===r[0]))return say('Change the setting first.');rows.push(r);say('');$('data').innerHTML=table(cols,rows);if(rows.length>=need){$('rec').disabled=true;ask()}}}
+const live=(f)=>{$('lab').querySelectorAll('input[type=range]').forEach(i=>i.oninput=f);f()};
+const val=id=>+$(id).value;
+
+labs['Convex mirror']=()=>{
+  const F=20,f=Math.round(rnd(8,14));let I=null;
+  panel('1. Without the mirror, move the screen until the image is sharp and mark I. 2. Move the mirror between lens and I until a sharp image forms beside the object. Record 3 readings with different u. R = I − mirror distance.',[['u','Object distance from lens (cm)',30,50,5,40],['s','Screen distance from lens (cm)',20,70,.5,30],['mx','Mirror distance from lens (cm)',1,60,.5,20]],'<button id="mark">Mark I</button><button id="rec" class="on">Record reading</button>');
+  fresh(9,3);box(8.6,.12,.5,0x556066,0,-1.2,0);
+  const lens=mesh(new T3.SphereGeometry(.7,32,32),0x88ccee,-1,0,0,.45);lens.scale.x=.18;label('Convex lens',-1,1.1,0);
+  const ob=new T3.Group();G.add(ob);cyl(.08,.08,.8,0xff9a1f,0,-.2,0,1,ob);mesh(new T3.ConeGeometry(.16,.3,16),0xff9a1f,0,.35,0,1,ob);label('Object',0,.85,0,ob);
+  const mir=new T3.Group();G.add(mir);const d=mesh(new T3.SphereGeometry(.7,32,32),0xc8d4da,0,0,0,1,mir);d.scale.x=.18;label('Convex mirror',0,-1.7,0,mir);
+  const sg=new T3.Group();G.add(sg);const sp=picScreen(sg);sg.position.z=1.3;
+  const side=picScreen(ob);side.m.position.set(0,0,1.3);
+  const img=()=>val('u')*F/(val('u')-F);
+  live(()=>{if(I!==null&&I.u!==val('u'))I=null;
+    ob.position.x=-1-val('u')/20;mir.position.x=-1+val('mx')/20;sg.position.x=-1+val('s')/20;
+    sp.m.visible=I===null;mir.visible=side.m.visible=I!==null;
+    sp.draw(Math.abs(val('s')-img()),img()/val('u'));
+    const e=I?Math.abs(I.v-val('mx')-2*f):99;side.draw(e,1);
+    $('ro').textContent=I?`I = ${I.v} cm    Mirror at ${val('mx')} cm    ${e<=.5?'Image sharp':'Image blurred'}`:`Screen at ${val('s')} cm    ${Math.abs(val('s')-img())<=1?'Image sharp':'Image blurred'}`});
+  $('mark').onclick=()=>{if(Math.abs(val('s')-img())>1)return say('Focus the screen first.');I={u:val('u'),v:val('s')};$('u').oninput();say('I marked. Now move the mirror.')};
+  recorder(['u (cm)','I (cm)','Mirror (cm)'],3,()=>!I?'Mark I first.':Math.abs(I.v-val('mx')-2*f)>.5?'Move the mirror until the image is sharp.':[I.u,I.v,val('mx')],()=>answer('f = R/2 (cm) =',f,.6));
+};
+
+labs['Moment bar']=()=>{
+  const W=10*Math.round(rnd(6,18));
+  panel('Hang the unknown weight on the left. Choose a known weight and slide it until the bar is level. Record 3 readings.',[['a','Unknown weight distance a (cm)',10,45,5,20],['m','Known weight m (g)',50,200,50,200],['b','Known weight distance b (cm)',1,45,.5,25]]);
+  fresh(8,1);cyl(.05,.3,1.6,0x556066,0,-.8,0);const bar=new T3.Group();G.add(bar);box(5,.12,.3,0xd9b36c,0,0,0,1,bar);
+  const L=box(.45,.45,.45,0x2f3b45,0,-.55,0,1,bar),R=box(.45,.45,.45,0xc08a2e,0,-.55,0,1,bar);label('Pivot (50 cm)',0,.7,0);
+  live(()=>{L.position.x=-val('a')/19;R.position.x=val('b')/19;const t=W*val('a')-val('m')*val('b');bar.rotation.z=Math.max(-.25,Math.min(.25,t/8000));$('ro').textContent=`a = ${val('a')} cm    b = ${val('b')} cm    m = ${val('m')} g    ${Math.abs(t)<=val('m')/4?'Balanced':t>0?'Left side down':'Right side down'}`});
+  recorder(['a (cm)','b (cm)','m (g)'],3,()=>Math.abs(W*val('a')-val('m')*val('b'))>val('m')/4?'Balance the bar first.':[val('a'),val('b'),val('m')],()=>answer('Unknown mass (g) =',W,5));
+};
+
+labs['Parallelogram law']=()=>{
+  const R=5*Math.round(rnd(20,30));
+  panel('Choose P and Q. The knot settles by itself. Record 3 sets with the angle θ, then find the unknown weight R.',[['p','P (g wt)',50,200,50,100],['q','Q (g wt)',50,200,50,100]]);
+  fresh(8,0);box(5,4,.1,0x8d6e52,0,0,-.2);let g=new T3.Group();G.add(g);
+  const th=()=>{const c=(R*R-val('p')**2-val('q')**2)/(2*val('p')*val('q'));return Math.abs(c)<1?Math.acos(c):null};
+  live(()=>{G.remove(g);g=new T3.Group();G.add(g);const t=th();$('ro').textContent=t===null?'No equilibrium. Change P or Q.':`P = ${val('p')}    Q = ${val('q')}    θ = ${Math.round(t*180/Math.PI)}°`;
+    if(t===null)return;const a=Math.atan2(val('q')*Math.sin(t),val('p')+val('q')*Math.cos(t));
+    [[Math.PI/2+a,'P'],[Math.PI/2+a-t,'Q'],[-Math.PI/2,'R']].forEach(([d,n])=>{const x=1.6*Math.cos(d),y=1.6*Math.sin(d),s=cyl(.02,.02,1.6,0xffffff,x/2,y/2,0,1,g);s.rotation.z=d-Math.PI/2;label(n,x,y,.2,g)});
+    const line=(a,b,c)=>mesh(new T3.TubeGeometry(new T3.LineCurve3(new T3.Vector3(a[0],a[1],.15),new T3.Vector3(b[0],b[1],.15)),2,.025,6),c,0,0,0,1,g),
+    end=(d,m)=>[m/100*Math.cos(d),m/100*Math.sin(d)],A=end(Math.PI/2+a,val('p')),B=end(Math.PI/2+a-t,val('q')),C=[A[0]+B[0],A[1]+B[1]];
+    line([0,0],A,0xf2c500);line([0,0],B,0xf2c500);line(A,C,0x3fb8ac);line(B,C,0x3fb8ac);line([0,0],C,0xd33a2c);label('Resultant',C[0]+.9,C[1],.3,g)});
+  recorder(['P, Q (g wt)','θ (degree)'],3,()=>th()===null?'No equilibrium.':[`${val('p')}, ${val('q')}`,Math.round(th()*180/Math.PI)],()=>answer('R (g wt) =',R,4));
+};
+
+labs['Resonance column']=()=>{
+  const forks=[320,384,480,512],v=Math.round(rnd(338,350));forks.splice(Math.floor(rnd(0,4)),1);let f=forks[0];const l=n=>n*v/(4*f)*100-.9;
+  panel('Use all three tuning forks. For each, record the first and second resonating lengths (6 readings). Find v = 2f(l₂ − l₁) for each and take the mean.',[['x','Air column length (cm)',10,110,.5,10]]);
+  $('ro').insertAdjacentHTML('afterend',`<label>Tuning fork<select id="fk">${forks.map(x=>`<option value="${x}">${x} Hz</option>`).join('')}</select></label>`);
+  fresh(8,1);cyl(.4,.4,4,0xaaddee,0,0,0,.25,G,true);const water=cyl(.37,.37,1,0x3f8fc4,0,0,0,.7);box(.1,.8,.1,0x99a3a8,-.2,2.6,0);box(.1,.8,.1,0x99a3a8,.2,2.6,0);label('Tuning fork',1.4,2.4,0);label('Water',1.2,-1.5,0);
+  const near=()=>[1,3].find(n=>Math.abs(val('x')-l(n))<=.3);
+  live(()=>{const h=Math.max(.05,4-val('x')/28);water.scale.y=h;water.position.y=-2+h/2;const d=Math.min(Math.abs(val('x')-l(1)),Math.abs(val('x')-l(3)));$('ro').textContent=`l = ${val('x')} cm    Sound: ${'▮'.repeat(Math.max(1,Math.round(8-d*1.5)))}${near()?' loudest':''}`});
+  $('fk').onchange=()=>{f=val('fk');say('');$('x').oninput()};
+  recorder(['Fork and resonance','Length (cm)'],6,()=>near()?[`${f} Hz, ${near()===1?'first':'second'}`,val('x')]:'Not at resonance yet.',()=>answer('Mean speed of sound (m/s) =',v,6));
+};
+
+labs['Galvanometer']=()=>{
+  const g=Math.round(rnd(50,100)),Ig=.005;let stage=0;
+  const ask=()=>stage?'Voltmeter 0–10 V: series resistance (Ω)':'Ammeter 0–1 A: shunt resistance (Ω, 3 decimals)';
+  $('steps').textContent=`Galvanometer: G = ${g} Ω, figure of merit k = 1.667 × 10⁻⁴ A/division, 30 divisions (Ig = nk). Convert it to an ammeter, then to a voltmeter.`;
+  $('lab').innerHTML=`<p class="big" id="ro">${ask()}</p><input type="number" id="rx" step="any" aria-label="Resistance"><div class="row"><button id="rec" class="on">Connect and test</button></div><label>Rheostat<input type="range" id="rh" min="0" max="100" value="0"></label><p id="vr" class="mute">Move the rheostat and watch the needle.</p>`;
+  fresh(6,1);box(3.2,2.3,.6,0x2f3b45,0,.45,0);box(.2,.2,.2,0xd33a2c,-1,-.85,0);box(.2,.2,.2,0x111111,1,-.85,0);label('+',-1,-1.25,.2);label('−',1,-1.25,.2);
+  const cv2=document.createElement('canvas');cv2.width=560;cv2.height=320;const tex=new T3.CanvasTexture(cv2),face=mesh(new T3.PlaneGeometry(2.8,1.6),0xffffff,0,.7,.31);face.material=new T3.MeshBasicMaterial({map:tex});
+  const dial=(max,unit,name)=>{const x=cv2.getContext('2d'),pt=(k,r)=>[280-r*Math.sin(.8-1.6*k),290-r*Math.cos(.8-1.6*k)];x.fillStyle='#fff';x.fillRect(0,0,560,320);x.strokeStyle=x.fillStyle='#13292b';x.textAlign='center';x.font='bold 24px sans-serif';
+    for(let d=0;d<=30;d++){x.lineWidth=d%5?2:4;x.beginPath();x.moveTo(...pt(d/30,215));x.lineTo(...pt(d/30,d%5?232:242));x.stroke();if(d%5===0)x.fillText(String(+(max*d/30).toFixed(2)),...pt(d/30,262))}
+    x.font='bold 48px sans-serif';x.fillText(unit,280,185);x.font='22px sans-serif';x.fillText(name,280,225);tex.needsUpdate=true};
+  const n=new T3.Group();n.position.set(0,.05,.35);G.add(n);box(.035,1.1,.02,0xd33a2c,0,.55,0,1,n);cyl(.09,.09,.08,0x111111,0,.05,.36).rotation.x=Math.PI/2;n.rotation.z=.8;dial(30,'G','divisions');label('Galvanometer',0,1.95,0);
+  cyl(.18,.18,2,0xb87333,0,-1.6,1).rotation.z=Math.PI/2;const knob=box(.22,.35,.4,0x0b6e69,-.9,-1.4,1);label('Rheostat',1.7,-1.6,1);
+  let net=null,sn=null;const std=m=>{box(1.15,1.05,.4,0x556066,-2.7,-.4,0,1,net);const c=document.createElement('canvas');c.width=200;c.height=170;const x=c.getContext('2d'),pt=(k,r)=>[100-r*Math.sin(.8-1.6*k),140-r*Math.cos(.8-1.6*k)];
+    x.fillStyle='#fff';x.fillRect(0,0,200,170);x.strokeStyle=x.fillStyle='#13292b';x.lineWidth=3;x.textAlign='center';x.font='bold 20px sans-serif';
+    for(let d=0;d<=10;d++){x.beginPath();x.moveTo(...pt(d/10,85));x.lineTo(...pt(d/10,d%5?95:102));x.stroke()}
+    x.fillText('0',...pt(0,118));x.fillText(m>0?'10':m?'5':'1',...pt(1,118));x.font='bold 40px sans-serif';x.fillText(m>0?'V':m?'mA':'A',100,105);
+    const f=mesh(new T3.PlaneGeometry(1,.85),0xffffff,-2.7,-.4,.21,1,net);f.material=new T3.MeshBasicMaterial({map:new T3.CanvasTexture(c)});
+    sn=new T3.Group();sn.position.set(-2.7,-.6,.24);net.add(sn);box(.03,.5,.02,0xd33a2c,0,.25,0,1,sn);sn.rotation.z=.8;label(m>0?'Standard voltmeter':'Standard ammeter',-2.5,-1.2,.3,net)};
+  const build=m=>{if(net)G.remove(net);net=new T3.Group();G.add(net);
+    const run=(c,...q)=>mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(q.map(a=>new T3.Vector3(...a)),false,'catmullrom',.05),60,.03,6),c,0,0,0,1,net),
+    part=(x,y,z,c,name,w=.7)=>{box(w,.4,.4,c,x,y,z,1,net);label(name,x,y-.45,z+.3,net)},red=0xd33a2c,blk=0x222222;
+    part(2.7,-.7,0,0x556066,'Battery');std(m);
+    if(m<1){if(!m)part(0,-.95,.8,0xd9b36c,'Shunt S');
+      run(red,[2.7,-.5,0],[2.2,-1.6,1],[1,-1.6,1]);run(red,[-1,-1.6,1],[-2.7,-1.4,.6],[-2.7,-.7,0]);run(red,[-2.7,-.3,0],[-1.8,-.85,0],[-1,-.85,0]);run(blk,[1,-.85,0],[2.7,-.9,0]);
+      if(!m){run(0xf2c500,[-1,-.85,0],[-.4,-.95,.8]);run(0xf2c500,[.4,-.95,.8],[1,-.85,0])}}
+    else{part(0,-1.05,.6,0x99a3a8,'Load');part(-1.6,-.95,.7,0xd9b36c,'R',.5);
+      run(red,[2.7,-.5,0],[2,-1.6,1],[1,-1.6,1]);run(red,[-1,-1.6,1],[-.6,-1.05,.6]);run(blk,[.6,-1.05,.6],[2.7,-.9,0]);
+      run(0xf2c500,[-.6,-1.05,.6],[-1.6,-.95,.7],[-1,-.85,0]);run(0xf2c500,[1,-.85,0],[.6,-1.05,.6]);
+      run(red,[-2.7,-.3,0],[-1.2,-.6,.9],[-.6,-1.05,.6]);run(blk,[-2.7,-.7,0],[0,-2,.2],[.6,-1.05,.6])}};
+  build(-1);
+  const plain={max:5,unit:'mA',name:'ammeter',r:1,raw:true};let ver=plain;const slide=()=>{const h=val('rh');knob.position.x=-.9+h*.018;const k=1-h*.009;n.rotation.z=.8-1.6*Math.min(1.1,k*ver.r);sn.rotation.z=.8-1.6*k;$('vr').textContent=`Standard ${ver.name}: ${(ver.max*k).toFixed(2)} ${ver.unit}    ${ver.raw?`Galvanometer: ${(30*k).toFixed(1)} divisions`:`Converted galvanometer: ${(ver.max*k*ver.r).toFixed(2)} ${ver.unit}`}`};
+  $('rh').oninput=slide;slide();
+  $('rec').onclick=()=>{const r=val('rx');if(!(r>0))return say('Enter a resistance.');stage?dial(10,'V','voltmeter'):dial(1,'A','ammeter');build(stage);const k=(stage?10/(r+g):r/(r+g))/Ig;n.rotation.z=.8-1.6*Math.min(1.1,k);
+    ver={max:stage?10:1,unit:stage?'V':'A',name:stage?'voltmeter':'ammeter',r:k};$('rh').value=0;slide();
+    if(Math.abs(k-1)>.02)return say(`✗ At full input the needle reads ${Math.round(k*100)}% of the scale.`);
+    ver=stage?{max:10,unit:'V',name:'voltmeter',r:k}:{max:1,unit:'A',name:'ammeter',r:k};$('rh').value=0;slide();
+    if(!stage){stage=1;$('ro').textContent=ask();$('rx').value='';return say('Ammeter is correct. Check it with the rheostat, then make the voltmeter.')}
+    $('rec').disabled=true;say('✓ Both conversions are correct! Move the rheostat to check the voltmeter.')};
+};
+
+labs['Liquid lens']=()=>{
+  const R=Math.round(rnd(14,18)),nl=Math.round(rnd(132,145))/100,f1=R,F=R/(2-nl);let wet=false;
+  panel(`Convex lens on a plane mirror. Move the pin until there is no parallax, record, then add the liquid and repeat. Radius of curvature R = ${R} cm.`,[['h','Pin height (cm)',10,35,.1,10]],'<button id="rec" class="on">Record reading</button><button id="liq">Add liquid</button>');
+  fresh(8,2);box(3,.1,2,0xc8d4da,0,-1.5,0);const lens=mesh(new T3.SphereGeometry(.8,32,32),0x88ccee,0,-1.3,0,.5);lens.scale.y=.2;
+  const lq=cyl(.8,.8,.1,0x3f8fc4,0,-1.42,0,.7);lq.visible=false;const pin=box(1,.05,.05,0x222222,.5,0,0),ghost=box(1,.05,.05,0xff9a1f,-.5,0,0);label('Pin',1.6,.4,0);
+  const t=()=>wet?F:f1,ok=()=>Math.abs(val('h')-t())<=.25;
+  live(()=>{pin.position.y=-1.3+val('h')/12;const h=val('h'),d=2*h-t();ghost.visible=d>0&&t()*h/d<=40;if(ghost.visible)ghost.position.y=-1.3+t()*h/d/12;$('ro').textContent=`Height = ${val('h').toFixed(1)} cm    ${ok()?'No parallax':'Parallax: tips do not coincide'}`});
+  $('liq').onclick=()=>{wet=lq.visible=true;$('liq').disabled=true;$('h').oninput()};
+  recorder(['Arrangement','Focal length (cm)'],2,()=>ok()?[wet?'With liquid (F)':'Lens only (f₁)',val('h').toFixed(1)]:'Remove the parallax first.',()=>answer('Refractive index of liquid =',nl,.02));
+};
+
 for(const n in labs){const b=document.createElement('button');b.dataset.n=n;b.onclick=()=>open(n);document.querySelector('nav').append(b)}
 const r=document.createElement('button');r.textContent='↻ Restart experiment';r.onclick=()=>open(cur);
 const w=document.createElement('div');w.className='row';w.append(r);document.querySelector('main').append(w);
@@ -357,9 +509,9 @@ const titr=['Initial burette reading (mL)','Final burette reading (mL)','Titre v
 const CH={
 'Acid–base':{app:['Burette and stand','20 mL pipette','Conical flask','Phenolphthalein','White tile','0.1 N NaOH and unknown HCl'],obs:titr,q:[['What indicates the end point?',['Permanent pale pink','Dark pink','Effervescence'],0],['Why is the conical flask swirled?',['To cool it','To mix the solutions','To remove air'],1],['The titre is calculated from:',['Initial + final','Final − initial','Initial reading only'],1]]},
 'KMnO₄':{app:['Burette and stand','20 mL pipette','Conical flask','Burner','Dilute H₂SO₄','0.1 N KMnO₄ and oxalic acid'],obs:titr,q:[['The indicator used is:',['Phenolphthalein','Methyl orange','KMnO₄ itself'],2],['The oxalic acid is warmed to:',['Speed up the reaction','Boil off water','Change its normality'],0],['The acid added to the flask is:',['HCl','H₂SO₄','HNO₃'],1]]},
-'Salt analysis':{app:['Test tubes and holder','Burner','Glass rod','Delivery tube','Group reagents','Unknown salt'],obs:['Colour and appearance','Anion identification','Anion confirmation','Cation group','Cation confirmation','Salt identified'],q:[['Which is tested first among cations?',['Group III','Group 0','Group VI'],1],['The brown ring test detects:',['Nitrate','Chloride','Sulphate'],0],['The group I reagent is:',['NH₄OH','Dil. HCl','Na₂HPO₄'],1]]}};
+'Salt analysis':{app:['Test tubes and holder','Burner','Glass rod','Delivery tube','Group reagents','Unknown salt'],obs:['Colour and appearance','Anion identification','Anion confirmation','Cation group','Cation confirmation','Flame test'],q:[['Which is tested first among cations?',['Group III','Group 0','Group VI'],1],['The brown ring test detects:',['Nitrate','Chloride','Sulphate'],0],['The group I reagent is:',['NH₄OH','Dil. HCl','Na₂HPO₄'],1]]}};
 const li=a=>a.map(([h,i,c])=>`<li><b>${h}</b><br>Identify: ${i}<br>Confirm: ${c}</li>`).join('');
-const NOTES=`<div class="pane"><p><b>Order of work:</b> colour and appearance, solubility in water, anion identification, anion confirmation, cation group test (using the original solution), cation confirmation, result.</p>
+const NOTES=`<div class="pane"><p><b>Flame test:</b> make a paste of the salt with conc. HCl, dip a paper strip in it and hold it in the flame. Cu²⁺ bluish green, Ba²⁺ apple green, Ca²⁺ brick red, Pb²⁺ pale bluish white.</p><p><b>Order of work:</b> colour and appearance, solubility in water, flame test, anion identification, anion confirmation, cation group test (using the original solution), cation confirmation, result.</p>
 <h3>Anions</h3><ol>${li([
 ['Carbonate CO₃²⁻','dil. HCl gives brisk effervescence; gas turns lime water milky','MgSO₄ solution gives a white precipitate'],
 ['Acetate CH₃COO⁻','dil. H₂SO₄ and warm: smell of vinegar','neutral FeCl₃ gives a deep red colour'],
@@ -385,23 +537,75 @@ const REC={
 'Acid–base':['Burette, 20 mL pipette, conical flask, phenolphthalein, white tile','Trial | Initial | Final | Volume of NaOH (mL)','N(acid) = N(NaOH) × V(NaOH) ÷ 20','Normality of HCl = ___ N','Remove air bubbles. Read the lower meniscus at eye level. Remove the funnel.'],
 'KMnO₄':['Burette, 20 mL pipette, conical flask, burner, dil. H₂SO₄','Trial | Initial | Final | Volume of KMnO₄ (mL)','N(oxalic) = 0.1 × V ÷ 20; mass per litre = N × 63','Mass of oxalic acid = ___ g/L','Warm to about 60 °C, do not boil. Read the upper meniscus of KMnO₄.'],
 'Salt analysis':['Test tubes, holder, burner, glass rod, reagents','Test | Observation | Inference','Follow the order below','The salt contains ___ (anion) and ___ (cation)','Use small quantities. Clean the test tube after each test. Point it away from people.']};
+Object.assign(REC,{
+'Concave mirror':['Optical bench, concave mirror, object, screen','Trial | u (cm) | v (cm) | f (cm)','f = uv/(u+v)','Focal length = ___ cm','Read only when the image is sharp.'],
+'Concave lens':['Optical bench, convex and concave lenses, object, screen','Trial | u (cm) | v (cm) | F (cm)','f₂ = f₁F/(f₁ − F)','Focal length of concave lens = ___ cm','The convex lens must be stronger than the concave lens.']});
+REC['Acidimetry']=['Burette, 20 mL pipette, conical flask, phenolphthalein, white tile','Trial | Initial | Final | Volume of HCl (mL)','N(NaOH) = N(HCl) × V(HCl) ÷ 20','Normality of NaOH = ___ N','Remove air bubbles. Read the lower meniscus at eye level.'];
+[['Convex mirror','Find the focal length of a convex mirror using a convex lens.','f = R/2; R = distance from mirror to I.','Mark image I, insert the mirror, make the image coincide with the object','Why does the image form beside the object?','Rays hit the mirror normally and retrace their path.','Optical bench, convex lens, convex mirror, object, screen'],
+['Moment bar','Find an unknown mass using the principle of moments.','Wa = mb at equilibrium.','Hang both weights and adjust until the bar is level','State the principle of moments.','Clockwise moments equal anticlockwise moments in equilibrium.','Metre scale, knife edge, weights, thread'],
+['Parallelogram law','Find an unknown weight using the parallelogram law.','R² = P² + Q² + 2PQ cos θ.','Hang P, Q and R and note the angle between P and Q','State the parallelogram law.','The diagonal of the parallelogram gives the resultant.','Gravesand’s apparatus, pulleys, weights, paper'],
+['Resonance column','Find the speed of sound in air.','v = 2f(l₂ − l₁).','Strike the fork and find the first and second resonance','Why use two resonances?','It removes the end correction.','Resonance tube, tuning fork, rubber pad, scale'],
+['Galvanometer','Convert a galvanometer into an ammeter and a voltmeter.','S = IgG/(I − Ig); R = V/Ig − G.','Calculate the resistance and connect it','Is the shunt in series or parallel?','Parallel. The voltmeter resistance is in series.','Galvanometer, resistance boxes, battery, meters'],
+['Liquid lens','Find the refractive index of a liquid.','1/F = 1/f₁ + 1/f₂; n = 1 + R/|f₂|.','Remove parallax without and with the liquid','Shape of the liquid lens?','Plano-concave.','Convex lens, plane mirror, pin, stand, liquid']
+].forEach(([n,aim,pr,step,q,a,app])=>{TUT[n]=[aim,pr,[step+'.','Note the readings.','Calculate the result.'],[[q,a]]];REC[n]=[app,'Trial | Readings | Result',pr,'Result = ___','Read at eye level and avoid parallax.']});
+Object.entries({"Convex mirror": [["Set the object distance u, focus the screen and mark I.", "Place the convex mirror between the lens and I.", "Move the mirror until a sharp image forms beside the object.", "Find R = I − mirror distance. Repeat for 3 values of u and take f = R/2."], "Trial | u (cm) | I (cm) | Mirror (cm) | R (cm)", "f = mean R ÷ 2", "Focal length of the convex mirror = ___ cm", "Keep the lens and u fixed between marking I and placing the mirror."], "Moment bar": [["Balance the metre scale on the knife edge.", "Hang the unknown weight on one side and a known weight m on the other.", "Adjust the distance b until the scale is level.", "Repeat for 3 distances a and find W = m b / a."], "Trial | a (cm) | b (cm) | W = mb/a (g)", "W = sum of W ÷ number of trials", "Unknown mass = ___ g", "Measure distances from the pivot. Read only when the scale is level."], "Parallelogram law": [["Hang P, Q and the unknown R from a common knot.", "Let the knot come to rest.", "Note P, Q and the angle θ between their strings.", "Repeat 3 times and find R = √(P² + Q² + 2PQ cos θ)."], "Trial | P (g wt) | Q (g wt) | θ (degree) | R (g wt)", "Mean R = sum of R ÷ number of trials", "Unknown weight = ___ g wt", "Pulleys should be frictionless. Weights must not touch the board."], "Resonance column": [["Hold the vibrating fork over the tube.", "Increase the air column from a small length until the sound is loudest (l₁).", "Increase it to about three times l₁ for the second resonance (l₂).", "Calculate v = 2f(l₂ − l₁), with lengths in metres."], "f (Hz) | l₁ (cm) | l₂ (cm) | v (m/s)", "v = 2f(l₂ − l₁) ÷ 100, with l in cm", "Speed of sound = ___ m/s", "Keep the tube vertical. The fork must not touch the tube."], "Galvanometer": [["Note G and the full scale current Ig.", "Calculate the shunt S and connect it in parallel.", "Calculate the series resistance R for the voltmeter.", "Check full scale deflection for each."], "Conversion | Range | Resistance (Ω) | Connection", "S = IgG/(I − Ig); R = V/Ig − G", "Shunt = ___ Ω, series resistance = ___ Ω", "Never pass a large current through the galvanometer without the shunt."], "Liquid lens": [["Place the convex lens on the plane mirror.", "Move the pin until there is no parallax with its image: height = f₁.", "Put the liquid between lens and mirror and repeat to get F.", "Find f₂ = f₁F/(f₁ − F) and n = 1 + R/|f₂|."], "Arrangement | Pin height (cm)", "f₂ = f₁F/(f₁ − F); n = 1 + R/|f₂|", "Refractive index of the liquid = ___", "Measure the height from the optical centre of the system. Use only a little liquid."]}).forEach(([n,[proc,cols,calc,res,care]])=>{TUT[n][2]=proc;REC[n].splice(1,4,cols,calc,res,care)});
+Object.entries({"Moment bar": "Find the mass of the given body using the principle of moments.", "Parallelogram law": "Find the mass of the given body using the parallelogram law apparatus.", "Resonance column": "Find the velocity of sound at room temperature using at least three tuning forks.", "Galvanometer": "Convert a galvanometer of known resistance and figure of merit into an ammeter and a voltmeter, and verify.", "Convex mirror": "Find the focal length of a convex mirror using a convex lens.", "Concave lens": "Find the focal length of a concave lens using a convex lens in contact with it.", "Liquid lens": "Find the focal length of a liquid lens and the refractive index of the liquid using a convex lens and plane mirror."}).forEach(([n,a])=>TUT[n][0]=a);
+TUT['Parallelogram law'][0]='Parallelogram law of vector addition: find the mass of the given body.';
+TUT['Parallelogram law'][1]='If two forces are the adjacent sides of a parallelogram, the diagonal is their resultant. R² = P² + Q² + 2PQ cos θ.';
+const CIRC=(()=>{
+  const w=d=>`<path d="${d}" fill="none" stroke="currentColor" stroke-width="2"/>`,t=(x,y,s)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="12" fill="currentColor">${s}</text>`,
+  dot=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.5" fill="currentColor"/>`,
+  cut=(x,y,wd)=>`<rect x="${x-wd/2}" y="${y-13}" width="${wd}" height="26" style="fill:var(--card)"/>`,
+  meter=(x,y,s,n)=>`<circle cx="${x}" cy="${y}" r="15" style="fill:var(--card)" stroke="currentColor" stroke-width="2"/>${t(x,y+4,s)}${t(x,y+29,n)}`,
+  res=(x,y,n,arrow)=>`<rect x="${x-22}" y="${y-9}" width="44" height="18" style="fill:var(--card)" stroke="currentColor" stroke-width="2"/>${arrow?w(`M${x-20} ${y+17}L${x+18} ${y-17}m-9 1h9v9`):''}${t(x,y+29,n)}`,
+  top=()=>cut(90,30,12)+w('M84 16v28M96 23v14')+t(72,22,'+')+t(108,22,'−')+t(90,58,'Battery')+cut(200,30,28)+dot(188,30)+dot(212,30)+w('M188 30l22 -12')+t(200,50,'Key'),
+  svg=(label,body)=>`<svg viewBox="0 0 320 210" role="img" aria-label="${label}" style="max-width:420px;margin:8px auto">${body}</svg>`,
+  list=a=>`<ol>${a.map(x=>`<li>${x}</li>`).join('')}</ol>`,loop=()=>w('M30 30H290V120H30Z')+top();
+  return {
+  'Ohm’s law':`<h3>How to connect</h3>${svg('Ohm’s law circuit',loop()+w('M200 120V170H270V120')+dot(200,120)+dot(270,120)+res(70,120,'Rheostat',true)+meter(145,120,'A','Ammeter')+res(235,120,'Wire R')+meter(235,170,'V','Voltmeter'))}${list(['Join the battery + to the rheostat.','Join the rheostat to the ammeter.','Join the ammeter to wire R.','Join wire R to the key, and the key to the battery −.','Last, connect the voltmeter across the two ends of R.','The + terminal of each meter goes toward the battery +.'])}<p><b>Remember:</b> ammeter in series (in the line). Voltmeter in parallel (across R).</p>`,
+  'Galvanometer':`<h3>1. As an ammeter: shunt S in parallel</h3>${svg('Ammeter conversion and checking circuit',loop()+w('M195 120V170H275V120')+dot(195,120)+dot(275,120)+res(70,120,'Rheostat',true)+meter(140,120,'A','Standard A')+meter(235,120,'G','Galvanometer')+res(235,170,'Shunt S'))}${list(['Connect S across the two terminals of G.','Join this pair in series with a standard ammeter, rheostat, key and battery.','Close the key and compare both readings.'])}<h3>2. As a voltmeter: resistance R in series</h3>${svg('Voltmeter conversion and checking circuit',loop()+w('M125 120V75H260V120M125 120V170H260V120')+dot(125,120)+dot(260,120)+res(70,120,'Rheostat',true)+res(192,120,'Load')+meter(192,75,'V','Standard V')+res(165,170,'R')+meter(225,170,'G','Galvanometer'))}${list(['Connect R in one line with G.','Connect this pair across the load resistor.','Connect a standard voltmeter across the same two points.','Close the key and compare both readings.'])}`};
+})();
+Object.entries({
+'Ohm’s law':['Move the rheostat slider.','Read V (voltmeter) and I (ammeter).','Press Record reading. Do this 4 times.','Divide V by I. That is the resistance.'],
+'Convex lens':['Set the object distance u.','Move the screen until the picture is clear.','Press Record. Do this for 4 values of u.','Find f = uv ÷ (u + v).'],
+'Concave mirror':['Set the object distance u.','Move the screen until the picture is clear.','Record 4 readings.','Find f = uv ÷ (u + v).'],
+'Concave lens':['A convex lens is kept touching the concave lens.','Move the screen until the picture is clear.','Record 4 readings and find F = uv ÷ (u + v).','Concave lens focal length = f₁F ÷ (F − f₁), with f₁ = 10 cm.'],
+'Convex mirror':['Set u, make the screen picture clear and press Mark I.','Move the mirror until the picture beside the object is clear.','Press Record. Do this for 3 values of u.','R = I − mirror distance. f = R ÷ 2.'],
+'Liquid lens':['Move the pin until it touches the tip of its image. Press Record.','Press Add liquid.','Move the pin again until the tips touch. Press Record.','Use the formula to find the refractive index.'],
+'Pendulum':['Choose a length.','Press Start timing and wait for 20 swings.','Do this for 3 lengths.','T = time ÷ 20. Then g = 4π²L ÷ T².'],
+'Vernier calipers':['Close the jaws on the cylinder.','Read the main scale just before the vernier zero.','Find the vernier line that matches a main scale line.','Add: main scale + (vernier line × 0.01 cm).'],
+'Screw gauge':['Turn the thimble until it clicks.','Read the straight (pitch) scale.','Read the round scale number.','Add: pitch scale + (round scale × 0.01 mm).'],
+'Helical spring':['Choose a load.','Read how much the spring stretches.','Record 4 loads.','k = mg ÷ stretch (kg and metres).'],
+'Diode':['Raise the voltage a little.','Press Record. Take at least 6 readings, up to 0.70 V or more.','Watch where the current starts rising fast.','That voltage is the knee voltage.'],
+'Moment bar':['Choose a distance for the unknown weight.','Pick 50, 100, 150 or 200 g and slide it until the bar is flat.','Record 3 readings.','Unknown mass = m × b ÷ a.'],
+'Parallelogram law':['Choose weights P and Q.','Note the angle θ.','Record 3 sets.','R² = P² + Q² + 2PQ cos θ. R is the unknown.'],
+'Resonance column':['Choose a tuning fork.','Move the slider until the sound is loudest. Record.','Find the second loud point and record. Repeat for all 3 forks.','v = 2 × f × (l₂ − l₁), lengths in metres.'],
+'Galvanometer':['Full scale current Ig = 30 × k.','For ammeter: find S = IgG ÷ (I − Ig). Type it and press Connect.','For voltmeter: find R = V ÷ Ig − G. Type it and press Connect.','The needle must reach the last mark.'],
+'Acid–base':['The acid is in the flask. NaOH is in the burette.','Add NaOH slowly, then drop by drop.','Stop when a light pink colour stays.','Repeat until two readings match.'],
+'Acidimetry':['NaOH is in the flask. HCl is in the burette.','Add HCl slowly, then drop by drop.','Stop when the pink colour just goes away.','Repeat until two readings match.'],
+'KMnO₄':['Warm oxalic acid with dilute H₂SO₄ is in the flask.','Add KMnO₄ slowly, then drop by drop.','Stop when a light pink colour stays.','Repeat until two readings match.'],
+'Salt analysis':['Do the negative ion (anion) test, then confirm it.','Test the positive ion (cation) groups in order, starting from 0.','Confirm the cation.','The salt name appears when both ions are confirmed.']
+}).forEach(([n,p])=>TUT[n][2]=p);
+var EQ={"Ohm’s law": ["R = V / I", "Mean R = (R₁ + R₂ + R₃ + R₄) / 4"], "Convex lens": ["f = uv / (u + v)", "Mean f = sum of f / number of readings"], "Concave mirror": ["f = uv / (u + v)", "Mean f = sum of f / number of readings"], "Concave lens": ["F = uv / (u + v)", "1/F = 1/f₁ + 1/f₂", "Size of f₂ = f₁F / (F − f₁), where f₁ = 10 cm"], "Convex mirror": ["R = I − mirror distance", "f = R / 2"], "Liquid lens": ["1/F = 1/f₁ + 1/f₂", "f₂ = f₁F / (f₁ − F)", "n = 1 + R / |f₂|"], "Pendulum": ["T = time for 20 oscillations / 20", "T = 2π√(L/g)", "g = 4π²L / T²  (L in metres)"], "Vernier calipers": ["Least count = 0.01 cm", "Diameter = MSR + (VSD × least count)"], "Screw gauge": ["Least count = 0.01 mm", "Diameter = PSR + (CSR × least count)"], "Helical spring": ["F = mg  (g = 9.8 m/s²)", "k = mg / e  (m in kg, e in metres)"], "Diode": ["Plot I (mA) against V (volt)", "Knee voltage = voltage where the current starts to rise sharply"], "Moment bar": ["W × a = m × b", "W = mb / a"], "Parallelogram law": ["R² = P² + Q² + 2PQ cos θ", "R = √(P² + Q² + 2PQ cos θ)"], "Resonance column": ["v = 2f(l₂ − l₁)  (lengths in metres)", "Mean v = (v₁ + v₂ + v₃) / 3"], "Galvanometer": ["Ig = n × k  (n = 30 divisions)", "Shunt: S = IgG / (I − Ig)", "Series resistance: R = V / Ig − G"], "Acid–base": ["N₁V₁ = N₂V₂", "N(HCl) = N(NaOH) × V(NaOH) / 20"], "Acidimetry": ["N₁V₁ = N₂V₂", "N(NaOH) = N(HCl) × V(HCl) / 20"], "KMnO₄": ["N₁V₁ = N₂V₂", "N(oxalic acid) = 0.1 × V(KMnO₄) / 20", "Mass per litre = N × 63"], "Salt analysis": ["No calculation. Result: the salt contains ___ (anion) and ___ (cation)."]};
 function labNotes(name){
+  $('eq').innerHTML=`<b>Formulae</b>${EQ[name].map(x=>`<div>${x}</div>`).join('')}`;
   const [aim,formula,proc]=TUT[name],[app,cols,calc,res,care]=REC[name];
   $('notes').open=false;
   $('notes').innerHTML=`<summary><b>Lab notes: ${name}</b></summary><p><b>Aim:</b> ${aim}</p><p><b>Apparatus:</b> ${app}</p><p><b>Principle:</b> ${formula}</p><p><b>Procedure</b></p><ol>${proc.map(p=>`<li>${p}</li>`).join('')}</ol><p><b>Observation columns:</b> ${cols}</p><p><b>Calculation:</b> ${calc}</p><p><b>Result:</b> ${res}</p><p><b>Precautions:</b> ${care}</p>${name==='Salt analysis'?NOTES:''}`;
 }
+CH['Acidimetry']={app:['Burette and stand','20 mL pipette','Conical flask','Phenolphthalein','White tile','0.1 N HCl and unknown NaOH'],obs:titr,q:[['The end point colour change is:',['Pink to colourless','Colourless to pink','Blue to red'],0]]};
 function chemBook(name){
   const d=CH[name];
   $('book').hidden=$('quiz').hidden=!d;$('tut').hidden=!!d;
   if(!d)return;
   const key='obs-'+user+'-'+name;let rec={};
   try{rec=JSON.parse(localStorage.getItem(key))||{}}catch(e){}
-  const [aim,formula,proc]=TUT[name],tabs=['Apparatus','Procedure','Observations','Theory & result'];
+  const [aim,formula,proc]=TUT[name],tabs=['Apparatus','Procedure','Observations','Theory'];
   const field=(l,i)=>`<tr><td>${l}</td><td><input data-i="${i}" aria-label="${l}" placeholder="Enter observation"></td></tr>`;
   $('book').innerHTML=`<h2>${name}</h2><p class="mute">${aim}</p><div class="row">${tabs.map((t,i)=>`<button data-t="${i}">${t}</button>`).join('')}</div>
   <ul class="pane">${d.app.map(a=>`<li>${a}</li>`).join('')}</ul><ol class="pane">${proc.map(p=>`<li>${p}</li>`).join('')}</ol>
-  <div class="pane"><table><tr><th>Parameter</th><th>Your record</th></tr>${d.obs.map(field).join('')}</table><div class="row"><button id="save" class="on">Save observation sheet</button><button id="clear">Clear entries</button></div><p class="mute" id="note" role="status"></p></div>
-  <div class="pane"><p>${formula}</p><table>${field('Result',d.obs.length)}</table><p class="mute">Your result is saved with the observation sheet.</p></div>`;
+  <div class="pane"><table><tr><th>Parameter</th><th>Your record</th></tr>${d.obs.map(field).join('')}${field('Result',d.obs.length)}</table><div class="row"><button id="save" class="on">Save observation sheet</button><button id="clear">Clear entries</button></div><p class="mute" id="note" role="status"></p></div>
+  <div class="pane"><p>${formula}</p></div>`;
   const panes=$('book').querySelectorAll('.pane'),btns=$('book').querySelectorAll('[data-t]'),inputs=$('book').querySelectorAll('input');
   const tab=n=>{panes.forEach((p,i)=>p.hidden=i!==n);btns.forEach((b,i)=>b.className=i===n?'on':'')};
   btns.forEach((b,i)=>b.onclick=()=>tab(i));tab(2);
@@ -413,7 +617,7 @@ function chemBook(name){
   $('quiz').innerHTML=`<h2>Practical assessment</h2><p class="mute">Test yourself after the experiment.</p>${d.q.map(([q,o],i)=>`<details><summary>${i+1}. ${q}</summary><div class="row">${o.map((c,j)=>`<button data-q="${i}" data-c="${j}">${c}</button>`).join('')}</div><p role="status"></p></details>`).join('')}`;
   $('quiz').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{b.closest('details').querySelector('p').textContent=+b.dataset.c===d.q[b.dataset.q][2]?'✓ Correct':'✗ Try again'});
 }
-const CHEM=['Acid–base','KMnO₄','Salt analysis'];
+const CHEM=['Acid–base','Acidimetry','KMnO₄','Salt analysis'];
 const subject=chem=>{
   document.body.classList.toggle('chem',chem);
   document.querySelectorAll('nav button').forEach(b=>b.hidden=CHEM.includes(b.dataset.n)!==chem);
@@ -423,7 +627,7 @@ const subject=chem=>{
 ['Physics lab','Chemistry lab'].forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>subject(!!i);$('subj').append(b)});
 subject(false);
 const LOG_URL='https://script.google.com/macros/s/AKfycbxh0LJdc_Zvxp2bzw5XYZqHkE4_ecC-C36HjIWjWrOJEVQlaGP6SgDBd7e8waSXHU_R0A/exec'; // Apps Script web app URL (ends in /exec)
-if(LOG_URL){$('priv').textContent='welcome to ig.strykee web';$('priv').hidden=false;}
+if(LOG_URL){$('priv').textContent='Your name and visit time are saved.';$('priv').hidden=false;}
 const login=n=>{
   if(LOG_URL)fetch(LOG_URL,{method:'POST',mode:'no-cors',body:n}).catch(()=>{});
   user=n;game={xp:0,stars:{}};
@@ -461,4 +665,5 @@ function sync(){
   };
 })();
 try{const n=localStorage.getItem('labuser');if(n)login(n)}catch(e){}
-</script></body></html>
+</script><script src="features.js"></script>
+</body></html>
