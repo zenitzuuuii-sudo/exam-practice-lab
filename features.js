@@ -123,3 +123,13 @@ for(let i=0;i<16;i++){const b=document.createElement('i'),z=8+Math.random()*26;b
 document.body.append(s);
 setTimeout(()=>{s.classList.add('out');setTimeout(()=>s.remove(),500)},1800);
 })();
+(()=>{
+let inApp=matchMedia('(display-mode: standalone)').matches||document.referrer.startsWith('android-app://');
+try{if(inApp)sessionStorage.setItem('inApp','1');inApp=inApp||sessionStorage.getItem('inApp')==='1'}catch(e){}
+if(inApp)return;
+const a=document.createElement('a');
+a.href='https://github.com/zenitzuuuii-sudo/exam-practice-lab/releases/latest/download/ExamPracticeLab.apk';
+a.textContent='⬇ Download Android app';
+a.style.cssText='display:block;margin-top:14px;padding:12px;border-radius:8px;background:var(--acc);color:var(--bg);font-weight:600;text-decoration:none;text-align:center';
+document.querySelector('#login .card').append(a);
+})();
