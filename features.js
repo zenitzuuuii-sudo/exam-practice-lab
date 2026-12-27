@@ -100,6 +100,26 @@ window.open=n=>{base(n);lang();progress()};
 lang();progress();
 let last='';
 setInterval(()=>{const k=user+game.xp+JSON.stringify(game.stars);if(k!==last){last=k;progress();send()}},2000);
-const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+(()=>{
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+const st=document.createElement('style');
+st.textContent=`#splash{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#14a096,#0e2442);color:#fff;transition:opacity .5s,transform .5s}
+#splash.out{opacity:0;transform:scale(1.15);pointer-events:none}
+#splash img{width:130px;border-radius:30px;animation:pop .8s cubic-bezier(.2,1.6,.4,1) both}
+#splash h2{font:700 1.6rem Georgia,serif;animation:rise .6s .5s both}
+#splash i{position:absolute;bottom:-20px;border-radius:50%;background:#fff3;animation:bub 2s ease-in both}
+@keyframes pop{from{transform:scale(0) rotate(-40deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+@keyframes bub{to{transform:translateY(-105vh)}}
+#login .card,main>*,nav button{animation:rise .5s both}
+main>*:nth-child(2n){animation-delay:.1s}
+button{transition:transform .15s}button:active{transform:scale(.94)}`;
+document.head.append(st);
+const s=document.createElement('div');s.id='splash';
+s.innerHTML='<img src="icon.png" alt=""><h2>Exam Practice Lab</h2>';
+for(let i=0;i<16;i++){const b=document.createElement('i'),z=8+Math.random()*26;b.style.cssText=`width:${z}px;height:${z}px;left:${Math.random()*95}%;animation-delay:${Math.random()*.8}s`;s.append(b)}
+document.body.append(s);
+setTimeout(()=>{s.classList.add('out');setTimeout(()=>s.remove(),500)},1800);
 })();
